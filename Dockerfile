@@ -2,8 +2,9 @@
 # Chaque ligne est une étape. Docker garde le résultat de chaque étape en cache
 # et ne refait que celles qui ont changé.
 
-# 1. Point de départ : une image officielle de Node.js 26 (version LTS), sur un Linux allégé
-FROM node:26-slim
+# 1. Point de départ : une image officielle de Node.js 26 (version LTS), sur Alpine, un Linux minimal
+#    Moins de programmes installés : image plus légère et moins de failles possibles
+FROM node:26-alpine
 
 # 2. Dossier de travail dans le conteneur : les commandes suivantes s'y exécutent
 WORKDIR /app

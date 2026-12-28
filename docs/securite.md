@@ -57,7 +57,7 @@ Ce document présente les mesures de sécurité de l'API de réseau social et le
 - **API publiée seulement en local** : le port 3000 n'est ouvert que sur `127.0.0.1`. Une ouverture sur Internet doit passer par un serveur web qui assure le HTTPS.
 - **Conteneur sans droits d'administrateur** : l'API tourne avec l'utilisateur limité `node`, et non `root`.
 - **Moindre privilège pour la base** : l'API utilise un compte dédié, limité à la lecture et à l'écriture sur sa seule base. Le compte administrateur n'est utilisé qu'au premier démarrage. Le conteneur MongoDB ne reçoit pas `JWT_SECRET`.
-- **Versions fixées** : `node:26-slim`, `mongo:9.0` et `package-lock.json`. Une mise à jour n'arrive jamais sans être choisie.
+- **Versions fixées** : `node:26-alpine`, `mongo:9.0` et `package-lock.json`. Une mise à jour n'arrive jamais sans être choisie.
 - **Fichiers secrets protégés** : `chmod 600` sur `.env` et `.env.mongo`, mots de passe générés aléatoirement avec OpenSSL.
 
 ## Risques connus et acceptés

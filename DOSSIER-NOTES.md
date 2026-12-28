@@ -680,3 +680,18 @@ Chaque exemple suit les 5 rubriques du modèle officiel. Les notes sont donc cla
 
 **Reprise de la prochaine séance**
 - Tester le parcours complet dans le navigateur sur la version en ligne (inscription, publication, deuxième compte, abonnement, like, commentaire).
+
+### Changement d'image Docker : de slim à Alpine (2026-12-28)
+
+**Ce qui a été fait**
+- `Dockerfile` : `node:26-slim` remplacé par `node:26-alpine`. Même version de Node.js, seul le système Linux autour change (Debian allégé avant, Alpine maintenant).
+- Le reste du Dockerfile ne change pas : l'utilisateur limité `node` et `npm` existent aussi dans l'image Alpine.
+
+**Choix techniques et justifications**
+- Alpine contient très peu de programmes : image plus légère et surface d'attaque réduite.
+- Point vérifié avant le changement : Alpine utilise la bibliothèque système `musl`, alors que Debian utilise `glibc`. Une dépendance avec du code compilé doit donc être compatible. Ici, seule `bcrypt` est concernée, et sa version 6 fournit un fichier déjà compilé pour `musl`. Aucun outil de compilation à ajouter.
+
+**Test**
+- Image reconstruite avec `sudo docker compose up -d --build`. Le conteneur tourne sur Alpine Linux 3.25.
+- Dans la VM, avec `curl` : santé (200), page d'accueil (200), connexion avec un compte de test (200). `bcrypt` fonctionne donc avec `musl`.
+- À faire : test dans le navigateur.
