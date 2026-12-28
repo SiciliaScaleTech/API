@@ -96,6 +96,128 @@ Le projet comprend :
 - **Audit OWASP API Security Top 10** : les 10 risques passés en revue, deux failles trouvées et corrigées (mot de passe d'une lettre accepté, démarrage possible sans clé secrète).
 - Tests de chaque route avec `curl`, y compris les cas interdits, avec deux comptes de test.
 
+##### Exemple complet : publier un message, du navigateur à la base de données
+
+Cet exemple suit une requête `POST /api/publications`, depuis le clic sur « Publier » jusqu'à l'affichage du message dans le fil.
+
+**1. Le navigateur envoie la requête** (`public/js/fil.js` et `public/js/api.js`)
+
+À l'envoi du formulaire, la page appelle ma fonction `appelerApi` :
+
+```js
+await appelerApi('/publications', 'POST', { contenu: champContenu.value });
+```
+
+Cette fonction ajoute le jeton de connexion, transforme les données en JSON, puis envoie la requête avec `fetch` (extrait) :
+
+```js
+options.headers.Authorization = 'Bearer ' + jeton;
+options.headers['Content-Type'] = 'application/json';
+options.body = JSON.stringify(corps);
+
+const reponse = await fetch('/api' + adresse, options);
+```
+
+Le serveur reçoit donc :
+
+```http
+POST /api/publications
+Authorization: Bearer <jeton>
+Content-Type: application/json
+
+{ "contenu": "Bonjour !" }
+```
+
+**2. Express dirige la requête vers la bonne route** (`src/app.js`)
+
+```js
+app.use(express.json({ limit: '10kb' }));
+app.use('/api/publications', publicationsRoutes);
+```
+
+`express.json` lit le corps de la requête et le place dans `req.body`. La taille est limitée à 10 Ko. La requête est ensuite confiée au routeur des publications.
+
+**3. Le middleware vérifie l'identité** (`src/middlewares/verifierJeton.js`, extrait)
+
+```js
+const contenu = jwt.verify(jeton, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+req.utilisateurId = contenu.id;
+next();
+```
+
+La signature et la date d'expiration du jeton sont vérifiées. Si le jeton est valide, l'identifiant du membre est ajouté à la requête et `next()` laisse passer vers la route. Sinon, le middleware répond `401` et la route n'est jamais exécutée.
+
+**4. La route traite la demande** (`src/routes/publications.js`)
+
+```js
+router.post('/', verifierJeton, async (req, res) => {
+  try {
+    // On ne prend que le contenu envoyé par le client
+    const { contenu } = req.body || {};
+
+    // L'auteur ne vient jamais du client : c'est la personne du jeton
+    const publication = await Publication.create({
+      contenu,
+      auteur: req.utilisateurId,
+    });
+
+    // 201 = ressource créée
+    res.status(201).json(publication);
+  } catch (erreur) {
+    // Contenu vide ou trop long : refusé par le schéma
+    if (erreur.name === 'ValidationError') {
+      const messages = messagesValidation(erreur);
+      return res.status(400).json({ message: 'Données invalides', erreurs: messages });
+    }
+    console.error(erreur);
+    res.status(500).json({ message: 'Erreur serveur' });
+  }
+});
+```
+
+**5. Mongoose valide, puis enregistre dans MongoDB** (`src/models/Publication.js`, extrait)
+
+```js
+contenu: {
+  type: String,
+  required: [true, 'Le contenu est obligatoire'],
+  trim: true,
+  maxlength: [500, 'Le contenu ne doit pas dépasser 500 caractères'],
+},
+```
+
+`Publication.create` contrôle les données avec ces règles avant d'écrire. Si une règle n'est pas respectée, rien n'est enregistré.
+
+**6. Le serveur répond**
+
+Réponse `201` obtenue lors du test :
+
+```json
+{
+  "contenu": "Bonjour !",
+  "auteur": "6b001bb7d1da598b982f6ee1",
+  "likes": [],
+  "_id": "6b328eb7406fd0036bfddeb1",
+  "createdAt": "2026-12-28T16:30:47.625Z",
+  "updatedAt": "2026-12-28T16:30:47.625Z",
+  "__v": 0
+}
+```
+
+`appelerApi` lit cette réponse. En cas de succès, la page vide le formulaire et recharge le fil : le nouveau message apparaît. En cas d'erreur, le message de l'API est affiché au membre.
+
+**7. Les cas testés** (version Docker locale, 28 décembre 2026)
+
+| Requête envoyée | Code | Réponse |
+|---|---|---|
+| Contenu valide, avec jeton | 201 | La publication créée |
+| Contenu vide | 400 | « Le contenu est obligatoire » |
+| Contenu de 501 caractères | 400 | « Le contenu ne doit pas dépasser 500 caractères » |
+| Sans jeton | 401 | « Jeton manquant » |
+| Faux champ `auteur` ajouté dans la requête | 201 | Champ ignoré : l'auteur enregistré est bien la personne du jeton |
+
+Le dernier cas montre un choix de sécurité : l'identité vient toujours du jeton, jamais du corps de la requête. Un membre ne peut donc pas publier au nom d'un autre.
+
 #### Documenter le déploiement d'une application dynamique
 - **Dockerfile** : image officielle Node 26, dépendances de production seulement, utilisateur sans droits d'administrateur. `.dockerignore` : aucun secret dans l'image (vérifié en listant le contenu de l'image).
 - **docker-compose.yml** : l'API et MongoDB lancées ensemble. La base n'a aucun port ouvert vers l'extérieur, l'API n'est ouverte que sur la machine. Volume pour garder les données, script qui crée le compte de l'API au premier démarrage, l'API attend que la base soit prête.
