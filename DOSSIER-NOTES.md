@@ -695,3 +695,18 @@ Chaque exemple suit les 5 rubriques du modèle officiel. Les notes sont donc cla
 - Image reconstruite avec `sudo docker compose up -d --build`. Le conteneur tourne sur Alpine Linux 3.25.
 - Dans la VM, avec `curl` : santé (200), page d'accueil (200), connexion avec un compte de test (200). `bcrypt` fonctionne donc avec `musl`.
 - À faire : test dans le navigateur.
+
+### Mise à jour de sécurité des dépendances (2026-12-28)
+
+**Ce qui a été fait**
+- `npm audit` signalait 2 paquets de production vulnérables : `mongodb` (le pilote) et `mongoose`, qui en dépend.
+- `npm audit fix` : `mongoose` passe de 9.12.0 à 9.13.7 et `mongodb` de 7.8.0 à 7.9.1. Seul `package-lock.json` change. Résultat : 0 vulnérabilité.
+
+**Choix techniques et justifications**
+- La faille décrite pour `mongodb` concerne la connexion par OIDC, que l'API n'utilise pas (identifiant et mot de passe). La mise à jour est faite quand même : une dépendance à jour évite d'accumuler des failles connues.
+
+**Tests avec les nouvelles versions (dans la VM, base de développement)**
+- `scripts/essai-modeles.js` : création, relecture, hachage du mot de passe et refus des données invalides corrects.
+- Parcours sur l'API : connexion (200), mauvais mot de passe (401), tentative d'injection NoSQL (400), sans jeton (401), publication créée, modifiée, commentée, likée puis supprimée.
+- Image Docker reconstruite : nouvelles versions présentes dans le conteneur, santé (200), page d'accueil (200), connexion avec un compte de test (200).
+- À faire : vérification de la connexion à Atlas sur Render.
