@@ -694,7 +694,7 @@ Chaque exemple suit les 5 rubriques du modèle officiel. Les notes sont donc cla
 **Test**
 - Image reconstruite avec `sudo docker compose up -d --build`. Le conteneur tourne sur Alpine Linux 3.25.
 - Dans la VM, avec `curl` : santé (200), page d'accueil (200), connexion avec un compte de test (200). `bcrypt` fonctionne donc avec `musl`.
-- À faire : test dans le navigateur.
+- Dans le navigateur, sur la version en ligne : connexion réussie, testée par Sicilia. `bcrypt` fonctionne donc aussi sur Render.
 
 ### Mise à jour de sécurité des dépendances (2026-12-28)
 
