@@ -709,4 +709,4 @@ Chaque exemple suit les 5 rubriques du modèle officiel. Les notes sont donc cla
 - `scripts/essai-modeles.js` : création, relecture, hachage du mot de passe et refus des données invalides corrects.
 - Parcours sur l'API : connexion (200), mauvais mot de passe (401), tentative d'injection NoSQL (400), sans jeton (401), publication créée, modifiée, commentée, likée puis supprimée.
 - Image Docker reconstruite : nouvelles versions présentes dans le conteneur, santé (200), page d'accueil (200), connexion avec un compte de test (200).
-- À faire : vérification de la connexion à Atlas sur Render.
+- En ligne : déploiement affiché « Live » sur Render. Santé (200), page d'accueil (200), fil sans jeton (401), connexion avec un compte inexistant (401). Ce dernier test oblige l'API à chercher le compte dans la base : la connexion à Atlas fonctionne donc avec les nouvelles versions.
